@@ -1,0 +1,295 @@
+<!--
+  index.html — Single-page frontend for the Flask Auth API
+  Uses Tailwind CSS (CDN) for styling. All views (login, register, dashboard)
+  are in one file — JS toggles visibility between them.
+  Tokens are stored in localStorage and sent as Bearer headers.
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flask Auth</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Only one view is visible at a time — JS toggles the 'active' class */
+    .view { display: none; }
+    .view.active { display: block; }
+  </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex items-center justify-center font-sans">
+
+  <!-- ===== LOGIN ===== -->
+  <div id="view-login" class="view active w-full max-w-md px-6">
+    <div class="bg-gray-900 rounded-2xl shadow-xl p-8">
+      <h1 class="text-2xl font-bold text-center mb-1">Welcome Back</h1>
+      <p class="text-gray-400 text-center text-sm mb-6">Sign in to your account</p>
+
+      <div id="login-error" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-lg p-3 mb-4"></div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Email</label>
+          <input type="email" id="login-email" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Password</label>
+          <input type="password" id="login-password" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="••••••••" />
+        </div>
+        <button type="submit"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 transition rounded-lg py-2.5 text-sm font-semibold">
+          Sign In
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-gray-400 mt-6">
+        Don't have an account?
+        <a href="#" onclick="showView('register')" class="text-indigo-400 hover:underline">Register</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== REGISTER ===== -->
+  <div id="view-register" class="view w-full max-w-md px-6">
+    <div class="bg-gray-900 rounded-2xl shadow-xl p-8">
+      <h1 class="text-2xl font-bold text-center mb-1">Create Account</h1>
+      <p class="text-gray-400 text-center text-sm mb-6">Register a new account</p>
+
+      <div id="register-error" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-lg p-3 mb-4"></div>
+      <div id="register-success" class="hidden bg-green-500/10 border border-green-500/30 text-green-400 text-sm rounded-lg p-3 mb-4"></div>
+
+      <form id="register-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Username</label>
+          <input type="text" id="reg-username" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="johndoe" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Email</label>
+          <input type="email" id="reg-email" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="you@example.com" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Password</label>
+          <input type="password" id="reg-password" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="Min 8 chars, upper, lower, digit, special" />
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-300 mb-1">Confirm Password</label>
+          <input type="password" id="reg-confirm" required
+                 class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent placeholder-gray-500"
+                 placeholder="••••••••" />
+        </div>
+        <button type="submit"
+                class="w-full bg-indigo-600 hover:bg-indigo-700 transition rounded-lg py-2.5 text-sm font-semibold">
+          Register
+        </button>
+      </form>
+
+      <p class="text-center text-sm text-gray-400 mt-6">
+        Already have an account?
+        <a href="#" onclick="showView('login')" class="text-indigo-400 hover:underline">Sign in</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="view-dashboard" class="view w-full max-w-lg px-6">
+    <div class="bg-gray-900 rounded-2xl shadow-xl p-8">
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold">Dashboard</h1>
+        <button onclick="logout()"
+                class="bg-gray-800 hover:bg-gray-700 transition text-sm px-4 py-2 rounded-lg">
+          Logout
+        </button>
+      </div>
+
+      <div class="bg-gray-800 rounded-xl p-5 space-y-3">
+        <div class="flex items-center gap-3 mb-4">
+          <div class="w-12 h-12 bg-indigo-600 rounded-full flex items-center justify-center text-lg font-bold" id="avatar">?</div>
+          <div>
+            <p class="font-semibold text-lg" id="dash-username">—</p>
+            <p class="text-gray-400 text-sm" id="dash-email">—</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 text-sm">
+          <div class="bg-gray-900 rounded-lg p-3">
+            <p class="text-gray-400 text-xs mb-1">User ID</p>
+            <p class="font-mono text-xs break-all" id="dash-id">—</p>
+          </div>
+          <div class="bg-gray-900 rounded-lg p-3">
+            <p class="text-gray-400 text-xs mb-1">Role</p>
+            <p id="dash-role">—</p>
+          </div>
+          <div class="bg-gray-900 rounded-lg p-3">
+            <p class="text-gray-400 text-xs mb-1">Joined</p>
+            <p id="dash-created">—</p>
+          </div>
+          <div class="bg-gray-900 rounded-lg p-3">
+            <p class="text-gray-400 text-xs mb-1">Last Login</p>
+            <p id="dash-lastlogin">—</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Change Password Section -->
+      <details class="mt-5">
+        <summary class="cursor-pointer text-sm text-gray-400 hover:text-gray-200 transition">Change Password</summary>
+        <div class="mt-3 bg-gray-800 rounded-xl p-5">
+          <div id="cp-error" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-lg p-3 mb-3"></div>
+          <div id="cp-success" class="hidden bg-green-500/10 border border-green-500/30 text-green-400 text-sm rounded-lg p-3 mb-3"></div>
+          <form id="cp-form" class="space-y-3">
+            <input type="password" id="cp-current" required placeholder="Current password"
+                   class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500" />
+            <input type="password" id="cp-new" required placeholder="New password"
+                   class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500" />
+            <input type="password" id="cp-confirm" required placeholder="Confirm new password"
+                   class="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder-gray-500" />
+            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 transition rounded-lg py-2 text-sm font-semibold">
+              Update Password
+            </button>
+          </form>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    // Base URL for all auth API calls
+    const API = '/api/auth';
+
+    /* ---- View switching (login / register / dashboard) ---- */
+    function showView(name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + name).classList.add('active');
+    }
+
+    /* ---- UI helpers for showing/hiding error & success messages ---- */
+    function showError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function hideMsg(id) { document.getElementById(id).classList.add('hidden'); }
+
+    /**
+     * api() — wrapper around fetch() that:
+     *  - Sets Content-Type to JSON
+     *  - Attaches the Bearer token from localStorage (if present)
+     *  - Returns { ok, status, data } for easy handling
+     */
+    async function api(path, opts = {}) {
+      const token = localStorage.getItem('access_token');
+      const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(API + path, { ...opts, headers });
+      const data = await res.json();
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    /** Extract a readable error message from API error responses */
+    function errMsg(data) {
+      if (data.error) return data.error;
+      if (data.errors) {
+        const msgs = [];
+        for (const [k, v] of Object.entries(data.errors)) {
+          msgs.push(Array.isArray(v) ? v.join(' ') : v);
+        }
+        return msgs.join(' | ');
+      }
+      return 'Something went wrong';
+    }
+
+    /* ---- Login: POST /api/auth/login → store tokens → show dashboard ---- */
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideMsg('login-error');
+      const { ok, data } = await api('/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: document.getElementById('login-email').value,
+          password: document.getElementById('login-password').value,
+        }),
+      });
+      if (!ok) return showError('login-error', errMsg(data));
+      // Save both tokens to localStorage for future API calls
+      localStorage.setItem('access_token', data.access_token);
+      localStorage.setItem('refresh_token', data.refresh_token);
+      loadDashboard();
+    });
+
+    /* ---- Register: POST /api/auth/register → redirect to login ---- */
+    document.getElementById('register-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideMsg('register-error');
+      hideMsg('register-success');
+      const { ok, data } = await api('/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('reg-username').value,
+          email: document.getElementById('reg-email').value,
+          password: document.getElementById('reg-password').value,
+          confirm_password: document.getElementById('reg-confirm').value,
+        }),
+      });
+      if (!ok) return showError('register-error', errMsg(data));
+      document.getElementById('register-success').textContent = 'Account created! Redirecting to login…';
+      document.getElementById('register-success').classList.remove('hidden');
+      setTimeout(() => showView('login'), 1500);
+    });
+
+    /* ---- Dashboard: GET /api/auth/me → populate user profile ---- */
+    async function loadDashboard() {
+      const { ok, data } = await api('/me');
+      if (!ok) { localStorage.clear(); return showView('login'); } // Token invalid — back to login
+      const u = data.user;
+      document.getElementById('dash-username').textContent = u.username;
+      document.getElementById('dash-email').textContent = u.email;
+      document.getElementById('dash-id').textContent = u.id;
+      document.getElementById('dash-role').textContent = u.is_admin ? 'Admin' : 'User';
+      document.getElementById('dash-created').textContent = new Date(u.created_at).toLocaleDateString();
+      document.getElementById('dash-lastlogin').textContent = u.last_login ? new Date(u.last_login).toLocaleString() : '—';
+      document.getElementById('avatar').textContent = u.username[0].toUpperCase();
+      showView('dashboard');
+    }
+
+    /* ---- Logout: POST /api/auth/logout → clear tokens → show login ---- */
+    async function logout() {
+      await api('/logout', { method: 'POST' }); // Revokes refresh tokens server-side
+      localStorage.clear();
+      showView('login');
+    }
+
+    /* ---- Change Password: PUT /api/auth/change-password → force re-login ---- */
+    document.getElementById('cp-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      hideMsg('cp-error'); hideMsg('cp-success');
+      const { ok, data } = await api('/change-password', {
+        method: 'PUT',
+        body: JSON.stringify({
+          current_password: document.getElementById('cp-current').value,
+          new_password: document.getElementById('cp-new').value,
+          confirm_new_password: document.getElementById('cp-confirm').value,
+        }),
+      });
+      if (!ok) return showError('cp-error', errMsg(data));
+      document.getElementById('cp-success').textContent = 'Password updated! Please log in again.';
+      document.getElementById('cp-success').classList.remove('hidden');
+      document.getElementById('cp-form').reset();
+      // Sessions are revoked server-side, so clear local tokens and redirect
+      setTimeout(() => { localStorage.clear(); showView('login'); }, 2000);
+    });
+
+    /* ---- Auto-login: if a token exists in localStorage, try loading dashboard ---- */
+    if (localStorage.getItem('access_token')) loadDashboard();
+  </script>
+</body>
+</html>
